@@ -1,0 +1,11 @@
+pdfs/
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.out
+*.bcf
+*.run.xml
+*.pdf
+!TU_Logo_SW.pdf
+_minted-*

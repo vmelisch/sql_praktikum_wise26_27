@@ -1,0 +1,53 @@
+% sheet.sty: shared layout for all SQL Praktikum task sheets.
+% MASTER COPY lives in the lecture repo (exercises/template/). Do not edit the copies
+% inside the Overleaf clones, run exercises/sync-template.sh instead.
+%
+% Load AFTER lesson:   \usepackage[en]{lesson}  \usepackage{sheet}
+% Student PDF:         pdflatex -shell-escape main.tex
+% Solutions PDF:       add the class option `printsolution`
+%                      (build.sh does this without touching main.tex)
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{sheet}[2026/11/19 SQL Praktikum task sheet layout]
+
+\RequirePackage{enumitem}
+\RequirePackage{comment}
+\RequirePackage{tcolorbox}
+\RequirePackage{minted}
+\tcbuselibrary{breakable}
+
+% Code in the solutions: slightly smaller, a query is never split across two pages
+\setminted{fontsize=\small, samepage}
+
+% Solution box: rendered only with `printsolution`, skipped entirely otherwise.
+% Write \begin{solutionbox} and \end{solutionbox} flush-left (column 0): without
+% printsolution the box is swallowed by `comment`, which only finds an unindented \end.
+\ifprintsolution
+  \newtcolorbox{solutionbox}{
+    colback=gray!5, colframe=black!40, boxrule=0.3pt, arc=2pt, boxsep=4pt,
+    left=4pt, right=4pt, top=2pt, bottom=2pt, breakable, fontupper=\small,
+    before upper={\setlist[itemize]{leftmargin=1.5em, topsep=3pt, itemsep=2pt, parsep=0pt}},
+  }
+\else
+  \excludecomment{solutionbox}
+\fi
+
+% One file per task: tasks/task_N.tex holds the task text AND its solution; main.tex only
+% lists them with \input{tasks/task_N}. A task file starts with \taskheading{N}.
+% Task heading:  \taskheading{1}
+\newcommand{\taskheading}[1]{\subsection*{Task #1}}
+
+% Subparts (a), (b), ...:   \begin{parts} \item ... \end{parts}
+\newlist{parts}{enumerate}{1}
+\setlist[parts]{label=\textbf{(\alph*)}, leftmargin=1cm}
+
+% Italic hint below a task text
+\newcommand{\hint}[1]{\par\textit{Hint: #1}}
+
+% Heading for one variant inside a solution box
+\newcommand{\variant}[1]{\par\smallskip\textbf{#1}\par}
+
+% Expected result size, first bullet of a solution:  \item \rows{139}
+\newcommand{\rows}[1]{\textbf{#1 rows.}}
+
+% Page break in the solutions PDF only (keeps a task and its solution on one page)
+\newcommand{\solutionbreak}{\ifprintsolution\clearpage\fi}

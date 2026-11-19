@@ -1,0 +1,38 @@
+\taskheading{1}
+Intro sentence(s) shared by the subparts. State what is expected (query only, plots, ...).
+
+\begin{parts}
+\item Task text of part (a), written as a problem, not naming the keyword.
+
+  \hint{Optional, one sentence.}
+
+\begin{solutionbox}
+\begin{minted}{sql}
+SELECT displayname, reputation
+FROM   users
+ORDER  BY reputation DESC
+LIMIT  10;
+\end{minted}
+\begin{itemize}
+  \item \rows{10}
+  \item One short remark on the key idea or the trap, not a lecture.
+\end{itemize}
+\end{solutionbox}
+
+\item Task text of part (b) with two variants.
+
+\begin{solutionbox}
+\variant{Set operations}
+\begin{minted}{sql}
+SELECT 1 UNION SELECT 2;
+\end{minted}
+\variant{Subquery}
+\begin{minted}{sql}
+SELECT 1 UNION SELECT 2;
+\end{minted}
+\begin{itemize}
+  \item \rows{2} Both variants return the same result.
+  \item Plans/runtime: one line each, only if the task asks for the comparison.
+\end{itemize}
+\end{solutionbox}
+\end{parts}

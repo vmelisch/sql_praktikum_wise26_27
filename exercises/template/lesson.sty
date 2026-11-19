@@ -1,0 +1,533 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{../../../../../Document_Types/lesson}[2023-04-27 lesson class]
+% ==========================================================================================
+% set to Task_Collection_DB for the correct path specification
+% ==========================================================================================
+\newcommand{\rootfolder}{../../../../..}
+\newcommand{\taskpath}{.}
+\newcommand{\filename}{aufgabensammlung}
+\input{use_packages}
+
+\newboolean{printsolution}
+\DeclareOption{printsolution}{\setboolean{printsolution}{true}}
+
+% All options passed to article class
+\DeclareOption*{}{\PassOptionsToPackage{\CurrentOption}{article}}
+
+% Execute options with default values
+\ExecuteOptions{}
+\ProcessOptions
+
+
+\pagestyle{fancy}
+\topmargin -5mm
+
+\headheight 18mm
+
+\parindent 0pt
+\parskip 1ex
+
+% ==========================================================================================
+% \usepackage[en]{lesson} will lead to a boolean parameter en == true.
+% Thus, german texts can be exchanged by englisch ones.
+% references:
+% [1] https://tex.stackexchange.com/questions/203387/declare-package-options-and-loading-packages-leads-to-options-section-error?rq=1
+% [2] https://tex.stackexchange.com/questions/396460/how-to-declare-several-options-for-a-package
+% ==========================================================================================
+
+% Pre-Options Section: define parameter en and set it to false
+\newif\ifen
+\enfalse
+% Declare-Options: set eb to true, if optional parameter is set
+\DeclareOption{en}{%
+    \entrue
+}
+% 
+\ProcessOptions
+
+
+
+% ==========================================================================================
+% Left Header - same in all document types
+% ==========================================================================================
+\lhead{
+    \parbox[b][2em][b]{6cm}{
+        \ifen
+% --------------------------- english header -----------------------------------------------
+\textbf{\large Chair for Databases}\\Faculty of Computer Science\\Institute of Systems Architecture
+% ------------------------------------------------------------------------------------------
+        \else
+%---------------------------- german header ------------------------------------------------
+\textbf{\large Professur f\"ur Datenbanken}\\Fakult\"at Informatik\\Institut f\"ur Systemarchitektur
+% ------------------------------------------------------------------------------------------
+        \fi
+    }
+}
+
+% ==========================================================================================
+% TU Logo - same in all document types
+% ==========================================================================================
+\rhead{
+  \includegraphics[width=45mm]{TU_Logo_SW}
+}
+
+% ==========================================================================================
+% line-breaking mode (could also be changed to \fuzzy
+% ==========================================================================================
+\sloppy
+
+% ==========================================================================================
+% Style of SQL Code
+% ==========================================================================================
+\newcommand{\sql}[1]{\texttt{#1}}
+
+\newenvironment {longsql}
+                {\verbatim}
+                {\endverbatim}
+
+\renewcommand{\title}[3]{%
+    \begin{center}%
+        \textbf{\Large{%
+        \ifen%
+% --------------------------- english header -----------------------------------------------
+            Week #1 - #2%
+% ------------------------------------------------------------------------------------------
+        \else%
+% --------------------------- german header ------------------------------------------------
+            #1. \"Woche - #2%
+% ------------------------------------------------------------------------------------------
+        \fi%
+        }}\\[2mm]%
+        \ifthenelse{
+            \equal{#3}{}
+        }{%
+        }{
+            \large{\qm{#3}}\\[1cm]
+        }%
+    \end{center}%
+}
+% ==========================================================================================
+% Abbreviation Quotation Marks
+% ==========================================================================================
+\newcommand{\qm}[1]{\glqq #1\grqq}
+% ==========================================================================================
+% Abbreviation Rightarrow
+% ==========================================================================================
+
+% ==========================================================================================
+% Document Title - \title{Lesson No.}{Lesson Title}{ Lesson Subtitle}
+% ==========================================================================================
+
+\newcommand{\ra}{$\rightarrow$}
+
+
+\makeatletter % needed because of the usage of @ in \define@key
+
+% ==========================================================================================
+% Definition and Initialization of variable for the optional parameters in \task and \solution
+% ==========================================================================================
+\newcommand*\taskOptArgPoints{}
+\newcommand*\taskOptArgSource{}
+\newcommand*\solutionOptArgPoints{}
+\newcommand*\solutionOptArgRating{0}
+\newcommand*\solutionOptArgText{0}
+\newcommand*\solutionOptArgFrame{true}
+\newcommand*\solutionOptArgSubtaskpoints{true}
+
+% ==========================================================================================
+% Assign optional parameters to the variables in two maps named taskoptarg respectively solutionoptarg
+% ==========================================================================================
+\define@key{taskoptarg}{points}{\renewcommand*\taskOptArgPoints{#1}}
+\define@key{taskoptarg}{source}{\renewcommand*\taskOptArgSource{#1}}
+\define@key{solutionoptarg}{points}{\renewcommand*\solutionOptArgPoints{#1}}
+\define@key{solutionoptarg}{rating}{\renewcommand*\solutionOptArgRating{#1}}
+\define@key{solutionoptarg}{text}{\renewcommand*\solutionOptArgText{#1}}
+\define@key{solutionoptarg}{frame}{\renewcommand*\solutionOptArgFrame{#1}}
+\define@key{solutionoptarg}{subtaskpoints}{\renewcommand*\solutionOptArgSubtaskpoints{#1}}
+
+\makeatother % end of \makeatletter
+
+
+% ==========================================================================================
+% Task Command
+% ==========================================================================================
+\newcommand{\task}[2][points=,source=]{            
+    \setkeys{taskoptarg}{#1}%               set \taskOptArgPoints to points
+    \ifthenelse{%
+        \equal{\taskOptArgPoints}{}%
+    }{%
+% ------------------------------------------------------------------------------------------
+% Task Title if no points are specified or points=0 (only task title)
+% ------------------------------------------------------------------------------------------
+        \section{#2}%
+    }{%
+% ------------------------------------------------------------------------------------------
+% Task Title if points are specified (task title and number of points)
+% ------------------------------------------------------------------------------------------
+        \section{%
+            \ifen%
+% --------------------------- english task title -------------------------------------------
+                #2 (\taskOptArgPoints~Points)%
+% ------------------------------------------------------------------------------------------
+            \else%
+% --------------------------- german task title --------------------------------------------
+                #2 (\taskOptArgPoints~Punkte)%
+% ------------------------------------------------------------------------------------------
+            \fi%
+        }%
+    }%
+% ------------------------------------------------------------------------------------------
+% probably no needed, because default value of points is 0
+% ------------------------------------------------------------------------------------------
+    \renewcommand*\taskOptArgPoints{}
+    \renewcommand*\taskOptArgSource{}
+}
+
+% ==========================================================================================
+% Solution Frame
+% ==========================================================================================
+
+\newtcolorbox{solutionframe}{
+    left skip = 0cm-\csname @totalleftmargin\endcsname,
+    right skip = 0cm,
+    colback=black!0!white,
+    colframe=black,
+    boxrule=0.2mm,
+    sharp corners,
+    breakable
+}
+
+% ==========================================================================================
+%  Solution Command
+%
+%  points        - (number) Number of points for this task or subtask
+%  rating        - ({string}) Explaination how to grad the solution
+%  text          - ({string}) sample solution
+%  subtaskpoints - (number) 1 in the case, the number of points shall be dsplayed, 0 if not
+%  frame         - 
+% ==========================================================================================
+\newcommand{\solution}[1][points=, rating=, text=, subtaskpoints=true, frame=true]{
+    \setkeys{solutionoptarg}{#1}%               set \solutionOptArgPoints to points, ...
+    \ifthenelse{%
+% ------------------------------------------------------------------------------------------
+% if no points are given for the the solution
+% ------------------------------------------------------------------------------------------
+        \equal{\solutionOptArgPoints}{}
+    }{%
+        % do nothing
+    }{%
+       \ifthenelse{%
+% ------------------------------------------------------------------------------------------
+% in student version: if subtaskpoints != true (``print subtaskpoints only in example solution '')
+% ------------------------------------------------------------------------------------------
+            \not\boolean{printsolution}\and\not\equal{\solutionOptArgSubtaskpoints}{true}
+        }{%
+            % do nothing
+        }{%
+% ------------------------------------------------------------------------------------------
+% in example solution and (in student version if subtaskpoints = true) 
+% (``print subtaskpoints in example solution and student version'')
+% ------------------------------------------------------------------------------------------
+            \textbf{%
+                \mbox{(%
+                    \solutionOptArgPoints~%                  Number of Points
+                    \ifthenelse{%                           if there is only 1 point
+                        \equal{\solutionOptArgPoints}{1}%
+                    }{%                                     then print ``Point''/``Punkt''
+                        \ifen%
+% --------------------------- english ------------------------------------------------------
+                            Point%
+% ------------------------------------------------------------------------------------------
+                        \else%
+% --------------------------- german -------------------------------------------------------
+                            Punkt%
+% ------------------------------------------------------------------------------------------
+                        \fi%                        
+                    }{%                                     else print ``Points''/``Punkte''
+                        \ifen%
+% --------------------------- english ------------------------------------------------------
+                            Points%
+% ------------------------------------------------------------------------------------------
+                        \else%
+% --------------------------- german -------------------------------------------------------
+                            Punkte%
+% ------------------------------------------------------------------------------------------
+                        \fi%
+                    }%
+                )}%
+            }%
+        }%
+    }%    
+    \ifprintsolution%
+% ------------------------------------------------------------------------------------------
+% if example solution and if example solution does not need a frame for solution text and
+% we have no written rating
+% ------------------------------------------------------------------------------------------
+    \ifthenelse{%
+            \equal{\solutionOptArgRating}{}  \AND \NOT \equal{\solutionOptArgFrame}{true}%
+        }{%
+            % do nothing
+        }{%
+% ------------------------------------------------------------------------------------------
+% else ( example solution and ((a) frame needed for solution text or (b) we have a rating))
+% print a frame
+% ------------------------------------------------------------------------------------------
+            \begin{solutionframe}
+% ------------------------------------------------------------------------------------------
+% if (a) - frame needed for solution text, write solution into frame
+% ------------------------------------------------------------------------------------------
+                \ifthenelse{%
+                    \equal{\solutionOptArgFrame}{true}%
+                }{%
+                    \raggedright\textbf{\large{%
+                        \ifen%
+% --------------------------- english ------------------------------------------------------
+                            Solution%
+% ------------------------------------------------------------------------------------------
+                        \else%
+% --------------------------- german -------------------------------------------------------
+                            Lösung%
+% ------------------------------------------------------------------------------------------
+                        \fi%
+                    :}}%
+                    \par\solutionOptArgText\par%
+                }{%
+                    % do nothing
+                }%
+% ------------------------------------------------------------------------------------------
+% if (b) - we have a rating, write rating into frame
+% ------------------------------------------------------------------------------------------            
+                \ifthenelse{%
+                    \equal{\solutionOptArgRating}{}%
+                }{%
+                    % do nothing
+                }{%
+                    \raggedright\textbf{\large{%
+                        \ifen%
+% --------------------------- english ------------------------------------------------------
+                            Rating%
+% ------------------------------------------------------------------------------------------
+                        \else%
+% --------------------------- german -------------------------------------------------------
+                            Bewertung%
+% ------------------------------------------------------------------------------------------
+                        \fi%
+                    :}}\par\solutionOptArgRating%
+                }%
+            \end{solutionframe}
+        }%
+    \else\fi%
+\iffalse   
+    % larger frame if no printsolution and solutiontext is given
+    \ifthenelse{%
+% ------------------------------------------------------------------------------------------
+% larger frame for student version if solutiontext is given
+% ------------------------------------------------------------------------------------------
+        \not\boolean{printsolution}\and\equal{\solutionOptArgFrame}{true}%
+    }{%
+% ------------------------------------------------------------------------------------------
+% Calculation of frame height
+% ------------------------------------------------------------------------------------------
+        \newdimen\heightmd%
+        \setbox0=\vbox{%
+            \raggedright\textbf{\large{Lösung:}}\par\solutionOptArgText%
+        }%
+        \heightmd=\ht0 \advance\heightmd by \dp0
+        %The height is: \the\heightmd
+            
+        \begin{minipage}[t]{\textwidth-\leftmargin}
+            \begin{solutionframe}
+                \parbox[t][%
+% --------------------------- factor by which the example solution frame is multiplied -----
+                1.3%
+% ------------------------------------------------------------------------------------------
+                \heightmd][t]{\linewidth}{\raggedright\textbf{\large{Lösung:}}}
+            \end{solutionframe}
+        \end{minipage}
+    }{}%
+    \fi
+% ------------------------------------------------------------------------------------------
+% set back to default values
+% ------------------------------------------------------------------------------------------   
+    \renewcommand*\solutionOptArgPoints{}
+    \renewcommand*\solutionOptArgRating{}
+    \renewcommand*\solutionOptArgText{}
+    \renewcommand*\solutionOptArgSubtaskpoints{true}
+    \renewcommand*\solutionOptArgFrame{true}
+    
+}
+\newcommand{\alternativeSolution}[1][points=, rating=0, text=, subtaskpoints=true, frame=true]{
+    \setkeys{solutionoptarg}{#1}  
+    \ifprintsolution%
+        \ifen%
+% --------------------------- english ------------------------------------------------------
+            or%
+% ------------------------------------------------------------------------------------------
+        \else%
+% --------------------------- german -------------------------------------------------------
+            oder%
+% ------------------------------------------------------------------------------------------
+        \fi%
+% ------------------------------------------------------------------------------------------
+% if example solution and if example solution does not need a frame for solution text and
+% we have no written rating
+% ------------------------------------------------------------------------------------------
+        \ifthenelse{%
+            \equal{\solutionOptArgRating}{}  \AND \NOT \equal{\solutionOptArgFrame}{true}%
+        }{%
+            % do nothing
+        }{%
+% ------------------------------------------------------------------------------------------
+% else ( example solution and ((a) frame needed for solution text or (b) we have a rating))
+% print a frame
+% ------------------------------------------------------------------------------------------
+            \begin{solutionframe}
+% ------------------------------------------------------------------------------------------
+% if (a) - frame needed for solution text, write solution into frame
+% ------------------------------------------------------------------------------------------
+                \ifthenelse{%
+                    \equal{\solutionOptArgFrame}{true}%
+                }{%
+                    \raggedright\textbf{\large{%
+                        \ifen%
+% --------------------------- english ------------------------------------------------------
+                            Solution%
+% ------------------------------------------------------------------------------------------
+                        \else%
+% --------------------------- german -------------------------------------------------------
+                            Lösung%
+% ------------------------------------------------------------------------------------------
+                        \fi%
+                    :}}%
+                    \par\solutionOptArgText%
+                }{%
+                    % do nothing
+                }%
+% ------------------------------------------------------------------------------------------
+% if (b) - we have a rating, write rating into frame
+% ------------------------------------------------------------------------------------------            
+                \ifthenelse{%
+                    \equal{\solutionOptArgRating}{}%
+                }{%
+                    % do nothing
+                }{%
+                    \raggedright\textbf{\large{%
+                        \ifen%
+% --------------------------- english ------------------------------------------------------
+                            Rating%
+% ------------------------------------------------------------------------------------------
+                        \else%
+% --------------------------- german -------------------------------------------------------
+                            Bewertung%
+% ------------------------------------------------------------------------------------------
+                        \fi%
+                    :}}\par\solutionOptArgRating%
+                }%
+            \end{solutionframe}
+        }%
+    \else\fi%
+\iffalse   
+    % larger frame if no printsolution and solutiontext is given
+    \ifthenelse{%
+% ------------------------------------------------------------------------------------------
+% larger frame for student version if solutiontext is given
+% ------------------------------------------------------------------------------------------
+        \not\boolean{printsolution}\and\equal{\solutionOptArgFrame}{true}%
+    }{%
+% ------------------------------------------------------------------------------------------
+% Calculation of frame height
+% ------------------------------------------------------------------------------------------
+        \newdimen\heightmd%
+        \setbox0=\vbox{%
+            \raggedright\textbf{\large{Lösung:}}\par\solutionOptArgText%
+        }%
+        \heightmd=\ht0 \advance\heightmd by \dp0
+        %The height is: \the\heightmd
+            
+        \begin{minipage}[t]{\textwidth-\leftmargin}
+            \begin{solutionframe}
+                \parbox[t][%
+% --------------------------- factor by which the example solution frame is multiplied -----
+                1.3%
+% ------------------------------------------------------------------------------------------
+                \heightmd][t]{\linewidth}{\raggedright\textbf{\large{Lösung:}}}
+            \end{solutionframe}
+        \end{minipage}
+    }{}%
+    \fi
+% ------------------------------------------------------------------------------------------
+% set back to default values
+% ------------------------------------------------------------------------------------------   
+    \renewcommand*\solutionOptArgPoints{0}
+    \renewcommand*\solutionOptArgRating{}
+    \renewcommand*\solutionOptArgText{}
+    \renewcommand*\solutionOptArgSubtaskpoints{true}
+    \renewcommand*\solutionOptArgFrame{true}
+}
+
+\newenvironment{tasks}{
+    \begin{center}%
+        \framebox[\textwidth]{\textbf{\large{
+                        \ifen
+% --------------------------- english ------------------------------------------------------
+                            Tasks
+% ------------------------------------------------------------------------------------------
+                        \else%
+% --------------------------- german -------------------------------------------------------
+                            Aufgaben
+% ------------------------------------------------------------------------------------------
+                        \fi
+            \ifthenelse{
+                \boolean{printsolution}
+            }{\underline{
+                \ifen
+% --------------------------- english ------------------------------------------------------
+                    inclusive Sample Solutions
+% ------------------------------------------------------------------------------------------
+                \else%
+% --------------------------- german -------------------------------------------------------
+                    inkl. Beispiell\"osungen
+% ------------------------------------------------------------------------------------------
+                \fi
+            }}{
+            }
+        }}}%
+    \end{center}%
+}{
+}
+
+\newenvironment{assignments}%
+    {
+    	\begin{center}%
+           \framebox[\textwidth]{\textbf{\large{Abgabe}}}%
+    	\end{center}%
+    }
+    {
+    }
+    
+% ==========================================================================================
+% Umlaute
+% ==========================================================================================
+
+\newcommand{\aumlaut}{\text{\textit{\"a}}}
+\newcommand{\uumlaut}{\text{\textit{\"u}}}
+\newcommand{\oumlaut}{\text{\textit{\"o}}}
+
+% ==========================================================================================
+% Join Symbols
+% ==========================================================================================
+
+\def\ojoin{\setbox0=\hbox{$\bowtie$}%
+  \rule[.1ex]{.25em}{.4pt}\llap{\rule[1.1\ht0]{.25em}{.4pt}}}
+\def\leftouterjoin{\mathbin{\ojoin\mkern-5.8mu\bowtie}}
+\def\rightouterjoin{\mathbin{\bowtie\mkern-5.8mu\ojoin}}
+\def\fullouterjoin{\mathbin{\ojoin\mkern-5.8mu\bowtie\mkern-5.8mu\ojoin}}
+\def\Leftouterjoin{~\textifsym{\tiny{d|><|}}}
+\def\Rightouterjoin{~\textifsym{\tiny{|><|d}}}
+\def\Fullouterjoin{~\textifsym{\tiny{d|><|d}}~}
+\def\leftsemijoin{\ltimes}
+\def\rightsemijoin{\rtimes}
+
+
+\newcommand{\msout}[1]{\text{\sout{\ensuremath{#1}}}}
+

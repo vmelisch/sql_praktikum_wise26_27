@@ -9,3 +9,6 @@ notes/
 .claude/
 scratch/
 slides_sose26/
+
+# Overleaf clones (own git repos)
+exercises/week-*/
