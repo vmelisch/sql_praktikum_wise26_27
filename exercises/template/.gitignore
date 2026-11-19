@@ -8,4 +8,5 @@ pdfs/
 *.run.xml
 *.pdf
 !TU_Logo_SW.pdf
+!resources/*.pdf
 _minted-*
