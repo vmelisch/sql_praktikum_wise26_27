@@ -12,3 +12,6 @@ slides_sose26/
 
 # Overleaf clones (own git repos)
 exercises/week-*/
+
+# student submissions and grading feedback (private)
+submissions/
