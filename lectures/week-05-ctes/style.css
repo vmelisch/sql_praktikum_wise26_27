@@ -1,0 +1,103 @@
+/* Deck-level helpers. Slide geometry is in canvas px (960×540); type, lists,
+   tables and code come from the theme. Highlight colours live in tints.ts. */
+
+/* Code (and the tables that go with it) that belongs to a section lines up
+   with the section's bullet text: the theme indents list text by
+   0.6em + 1.1em, and Slidev pads each <li> by another 0.2em. (As in weeks 1
+   and 4.) */
+.bullet-indent {
+  padding-left: 1.9em;
+}
+
+/* The name of a CTE, wherever it is defined or used, in red (the PowerPoint
+   has these names in orange): in code as the mark ⟦cte:name⟧, in text as
+   inline code `name`{.cte}. Static, so a rule rather than a timeline; it has
+   to outrank Slidev's `html:not(.dark) .shiki span`, which gives each token
+   its own colour. */
+.slidev-layout .shiki .mark-cte,
+.slidev-layout .shiki .mark-cte span,
+.slidev-layout code.cte,
+.slidev-layout code.cte span {
+  color: var(--db-accent5);
+}
+
+/* The comments that name the two clauses of the example query (slides
+   "Recursive CTEs (2)" and "(3)"), in the clauses' colours: teal for the
+   anchor clause, purple for the recursive clause (see tints.ts). */
+.slidev-layout .shiki .mark-why-anchor,
+.slidev-layout .shiki .mark-why-anchor span {
+  color: var(--db-accent1);
+}
+.slidev-layout .shiki .mark-why-rec,
+.slidev-layout .shiki .mark-why-rec span {
+  color: var(--db-accent6);
+}
+
+/* A row that reads left to right: tables or a query, side by side and top
+   aligned. (As week 4's .pipeline, without the arrows.) */
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 28px;
+}
+
+/* A data table in the top-right corner of a default-layout slide (as in
+   weeks 1 and 2). It floats, so long lines further down still get the full
+   width; the sub-header after it stays flush under the title. */
+.aside {
+  float: right;
+  margin-left: 28px;
+}
+html .slidev-layout.db-default .aside + :is(h2, h3) {
+  margin-top: 0;
+}
+
+/* Let the browser avoid a lone word on the last line of a callout. */
+.slidev-layout .db-takeaway__body {
+  text-wrap: pretty;
+}
+
+/* QR code of the slides on the cover (components/SlidesQr.vue): bottom right
+   of the white area, next to the title. The cover's title box is the
+   positioned parent; it starts 30px below the navy band. */
+.cover-qr {
+  position: absolute;
+  top: -16px;
+  right: 0;
+}
+
+/* Tables a size lighter than the theme's: rows of about 21px instead of the
+   template's 26px, semibold headers (as in week 3). (`html` outranks the
+   theme's rules, which use the same selectors.) */
+html .slidev-layout :is(th, td) {
+  padding: 1px 10px 2px;
+  line-height: 1.35;
+}
+html .slidev-layout thead th {
+  font-weight: 600;
+}
+
+/* A CTE's rows → the output: tables side by side, the arrow mid-height. */
+.flow-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+/* An editor-style red squiggle under the part of a query that is an error
+   (as in weeks 1 and 3), transparent until the slide's timeline colours it
+   together with the text. */
+.slidev-layout .mark-bad {
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 2px;
+}
+
+/* The summary table in body size (as in week 3). */
+.summary {
+  --db-fs-table: var(--db-fs-body);
+}
