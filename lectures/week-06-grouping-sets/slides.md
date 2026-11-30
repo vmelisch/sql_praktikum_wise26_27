@@ -649,7 +649,7 @@ GROUP BY GROUPING SETS (
 
 <div class="several">
 
-- `{sql} GROUPING(a, b)` takes several columns and returns a bit mask: one bit per column, 1 where it is aggregated over, the first column as the highest bit (e.g. 2: only `a` is aggregated over)
+- `{sql} GROUPING(a, b)` takes several columns and returns one bit per column
 
 </div>
 
