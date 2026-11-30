@@ -11,6 +11,7 @@
     "dev:week-04": "pnpm --filter @sql-praktikum/week-04-set-operations dev",
     "dev:week-05": "pnpm --filter @sql-praktikum/week-05-ctes dev",
     "dev:week-06": "pnpm --filter @sql-praktikum/week-06-grouping-sets dev",
+    "dev:week-08": "pnpm --filter @sql-praktikum/week-08-json dev",
     "build:week-00": "pnpm --filter @sql-praktikum/week-00-intro build",
     "build:week-01": "pnpm --filter @sql-praktikum/week-01-case build",
     "build:week-02": "pnpm --filter @sql-praktikum/week-02-subqueries build",
@@ -18,6 +19,7 @@
     "build:week-04": "pnpm --filter @sql-praktikum/week-04-set-operations build",
     "build:week-05": "pnpm --filter @sql-praktikum/week-05-ctes build",
     "build:week-06": "pnpm --filter @sql-praktikum/week-06-grouping-sets build",
+    "build:week-08": "pnpm --filter @sql-praktikum/week-08-json build",
     "build:all": "node scripts/build-all.mjs"
   },
   "dependencies": {
