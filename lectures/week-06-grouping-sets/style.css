@@ -1,0 +1,80 @@
+/* Deck-level helpers. Slide geometry is in canvas px (960×540); type, lists,
+   tables and code come from the theme. Highlight colours live in tints.ts. */
+
+/* Code (and the tables that go with it) that belongs to a section lines up
+   with the section's bullet text: the theme indents list text by
+   0.6em + 1.1em, and Slidev pads each <li> by another 0.2em. (As in weeks 1,
+   4 and 5.) */
+.bullet-indent {
+  padding-left: 1.9em;
+}
+
+/* A data table in the top-right corner of a default-layout slide (as in
+   weeks 1, 2 and 5). It floats, so long lines further down still get the
+   full width; the sub-header after it stays flush under the title. */
+.aside {
+  float: right;
+  margin-left: 28px;
+}
+html .slidev-layout.db-default .aside + :is(h2, h3) {
+  margin-top: 0;
+}
+
+/* Tables a size lighter than the theme's: rows of about 21px instead of the
+   template's 26px, semibold headers (as in weeks 3 and 5). (`html` outranks
+   the theme's rules, which use the same selectors.) */
+html .slidev-layout :is(th, td) {
+  padding: 1px 10px 2px;
+  line-height: 1.35;
+}
+html .slidev-layout thead th {
+  font-weight: 600;
+}
+
+/* A row that reads left to right: blocks side by side, top aligned. */
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 28px;
+}
+
+/* QR code of the slides on the cover (components/SlidesQr.vue): bottom right
+   of the white area, next to the title. The cover's title box is the
+   positioned parent; it starts 30px below the navy band. */
+.cover-qr {
+  position: absolute;
+  top: -16px;
+  right: 0;
+}
+
+/* The bar beside an output table marks the rows that are active (slides
+   "Using UNION ALL" and "Using GROUPING SETS (1)"; the wrapper .tbl holds the
+   table and the bar). All rows have the same height, so the bar's place is two
+   numbers: the first row (--start, counting from 1) and the number of rows
+   (--n); the header is one row above row 1. The slide's timeline moves the bar
+   by tweening these. The rows are given a height that is more than their text
+   needs, so that they are all exactly this high. Separate borders, so that a
+   hidden row's rules are hidden with it. */
+.tbl {
+  --row: 28px;
+  position: relative;
+  width: max-content;
+}
+.tbl tr {
+  height: var(--row);
+}
+.tbl table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.tbl .bar {
+  --start: 1;
+  --n: 3;
+  position: absolute;
+  left: -12px;
+  top: calc(var(--start) * var(--row));
+  height: calc(var(--n) * var(--row));
+  width: 4px;
+  border-radius: 2px;
+  background-color: #40b498;
+}
