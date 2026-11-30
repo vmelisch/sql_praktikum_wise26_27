@@ -592,6 +592,11 @@ onMounted(() => {
     .to('.out :is(.r1, .r2, .r3)', { opacity: FADED, duration: 0.4 }, '<')
     .to('.bar', { '--start': 4, '--n': 1, backgroundColor: ACCENT.purple, duration: 0.5 }, '<')
     .step()
+    // click 4: GROUPING with several columns
+    .fadeIn('.several')
+    .fadeOut('.bar', {}, '<')
+    .to('.out tbody tr', { opacity: 1, duration: 0.4 }, '<')
+    .step()
 })
 </script>
 
@@ -642,95 +647,20 @@ GROUP BY GROUPING SETS (
 </div>
 </div>
 
+<div class="several">
+
+- `{sql} GROUPING(a, b)` takes several columns and returns a bit mask: one bit per column, 1 where it is aggregated over, the first column as the highest bit (e.g. 2: only `a` is aggregated over)
+
+</div>
+
 <style>
+.several {
+  margin-top: 0;
+}
 .tables {
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-</style>
-
----
-layout: two-cols-header
-columns: 50fr 50fr
-codeSize: "calc(10 * var(--db-pt))"
----
-
-<script setup lang="ts">
-import { onMounted } from 'vue'
-import { useTl } from 'slidev-addon-gsap'
-import { FADED } from './tints'
-
-// The output of the example (checked in PostgreSQL 16, on the table of the
-// slide "Motivation", for Europe); the rows in the order of the grouping sets.
-// Rows 1 and 2 come with grp 0, row 3 with 1, rows 4 and 5 with 2, row 6 with 3.
-const out = [
-  ['Europe', 'Germany', 2130, 0], ['Europe', 'France', 1530, 0], ['Europe', null, 3660, 1],
-  [null, 'Germany', 2130, 2], [null, 'France', 1530, 2], [null, null, 3660, 3],
-]
-const parts = [[1, 2], [3], [4, 5], [6]]
-const rows = (g: number[]) => g.map(r => `.out .r${r}`).join(', ')
-
-const tl = useTl()
-onMounted(() => {
-  tl.step()
-  // clicks 1 to 4: the values of GROUPING one after the other, each with its
-  // meaning and its rows (the bar moves to them, the other rows fade)
-  parts.forEach((g, k) => {
-    tl.fadeIn(`.legend li:nth-child(${k + 1})`)
-    if (k === 0) tl.fadeIn('.bar', {}, '<')
-    else tl.to(rows(parts[k - 1]), { opacity: FADED, duration: 0.4 }, '<')
-    tl.to('.bar', { '--start': g[0], '--n': g.length, duration: 0.5 }, '<')
-      .step()
-  })
-})
-</script>
-
-# Using `GROUPING SETS` (5)
-
-::left::
-
-## 4.3 Several columns
-
-- `{sql} GROUPING(a, b)` takes several columns and returns a number with one bit per column: 1 where it is aggregated over, the first column as the highest bit
-
-<div class="q-sev bullet-indent">
-
-```sql
-SELECT continent, country,
-       SUM(gdp) AS s_gdp,
-       GROUPING(continent, country) AS grp
-FROM economic_output
-WHERE continent = 'Europe'
-GROUP BY GROUPING SETS (
-    (continent, country), (continent), (country), ()
-);
-```
-
-</div>
-
-::right::
-
-<div class="out">
-<p><span class="table-caption">Output</span></p>
-<div class="tbl">
-<DbTable :head="['continent', 'country', 's_gdp', 'grp']" :rows="out" />
-<div class="bar" />
-</div>
-</div>
-
-<div class="legend">
-
-- `{sql} grp = 0` (binary 00): both in the grouping
-- `{sql} grp = 1` (binary 01): `country` aggregated over
-- `{sql} grp = 2` (binary 10): `continent` aggregated over
-- `{sql} grp = 3` (binary 11): both aggregated over
-
-</div>
-
-<style>
-.legend {
-  margin-top: 10px;
 }
 </style>
 
