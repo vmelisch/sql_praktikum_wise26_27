@@ -459,7 +459,7 @@ onMounted(() => {
     .to(everything, { opacity: 1, duration: 0.4 })
     .to('.out tbody tr', { opacity: 1, duration: 0.4 }, '<')
     .fadeOut('.bar', {}, '<')
-    .fadeIn('.legend', {}, '<')
+    .fadeIn('.legend, .db-takeaway', {}, '<')
     .step()
 })
 </script>
@@ -486,6 +486,14 @@ GROUP BY GROUPING SETS (
     ⟦s2:(continent, country)⟧
 );
 ```
+
+</div>
+
+<div class="ask">
+
+::takeaway{label="Question"}
+How can we tell them apart?
+::
 
 </div>
 
@@ -520,6 +528,10 @@ GROUP BY GROUPING SETS (
 }
 .legend {
   margin-top: 4px;
+}
+/* the question in the middle of the space under the query */
+.ask {
+  margin-top: 44px;
 }
 /* a cell that changes: both values stacked, the second one clear until the
    change; it is NULL as the tables show it */
