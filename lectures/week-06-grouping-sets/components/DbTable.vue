@@ -9,7 +9,8 @@ import { TINT } from '../tints'
 // of a row, in the columns `tintCols` (1-based) or in all of them. `caption`
 // and the column heads may contain markup, e.g. a CTE's name as
 // <code class="cte">factorial</code>; `null` in `rows` is shown as NULL. `code`
-// sets the caption in the code font (for an operator such as UNION ALL).
+// sets the caption in the code font (for an operator such as UNION ALL). `html`
+// shows the values as markup (a cell that a slide's timeline changes).
 const props = withDefaults(defineProps<{
   caption?: string
   head: string[]
@@ -17,7 +18,8 @@ const props = withDefaults(defineProps<{
   tints?: (Tint | null)[]
   tintCols?: number[]
   code?: boolean
-}>(), { caption: '', tints: () => [], tintCols: () => [], code: false })
+  html?: boolean
+}>(), { caption: '', tints: () => [], tintCols: () => [], code: false, html: false })
 
 const tintOf = (i: number, j: number) => {
   const t = props.tints[i]
@@ -40,7 +42,8 @@ const tintOf = (i: number, j: number) => {
       <tbody>
         <tr v-for="(row, i) in props.rows" :key="i" :class="`r${i + 1}`">
           <td v-for="(cell, j) in row" :key="j" :class="`c${j + 1}`">
-            <span class="chip" :class="{ 'chip--null': cell === null }" :style="tintOf(i, j)">{{ cell ?? 'NULL' }}</span>
+            <span v-if="props.html" class="chip" :class="{ 'chip--null': cell === null }" :style="tintOf(i, j)" v-html="cell ?? 'NULL'" />
+            <span v-else class="chip" :class="{ 'chip--null': cell === null }" :style="tintOf(i, j)">{{ cell ?? 'NULL' }}</span>
           </td>
         </tr>
       </tbody>

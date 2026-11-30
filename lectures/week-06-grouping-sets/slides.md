@@ -409,11 +409,13 @@ import { onMounted } from 'vue'
 import { useSlide, useTl } from 'slidev-addon-gsap'
 import { ACCENT, FADED, markColor, outside } from './tints'
 
-// A table of the data with a genuine NULL (row 3), and the output of the
-// query on it (checked in PostgreSQL 16; the rows in the order of the
-// grouping sets)
-const eo = [[1, 'Europe', 'Germany', 'Manufacturing', 680], [2, 'Europe', 'Germany', 'Services', 1450], [3, 'Europe', 'Germany', null, 30]]
-const out = [['Europe', 'Germany', 'Manufacturing', 680], ['Europe', 'Germany', 'Services', 1450], ['Europe', 'Germany', null, 30], ['Europe', 'Germany', null, 2160]]
+// A table of the data, first without a NULL, then with one: the sector of row
+// 3 is changed to NULL at the last click (both values are in the cell, see
+// the style). The output of the query on it (checked in PostgreSQL 16; the
+// rows in the order of the grouping sets).
+const swap = '<span class="swap"><span class="was">Agriculture</span><span class="now">NULL</span></span>'
+const eo = [[1, 'Europe', 'Germany', 'Manufacturing', 680], [2, 'Europe', 'Germany', 'Services', 1450], [3, 'Europe', 'Germany', swap, 30]]
+const out = [['Europe', 'Germany', 'Manufacturing', 680], ['Europe', 'Germany', 'Services', 1450], ['Europe', 'Germany', swap, 30], ['Europe', 'Germany', null, 2160]]
 
 const tl = useTl()
 const slide = useSlide()
@@ -422,26 +424,29 @@ onMounted(() => {
   const root = slide.value!
   const everything = [...root.querySelectorAll<HTMLElement>('.q-null pre .line > *')]
   tl.step()
-    // click 1: the detail rows, from the first grouping set (teal): the NULL
-    // in row 3 is a value of the data
+    // click 1: the detail rows, from the first grouping set (teal)
     .to(outside(root, '.q-null', '.mark-s1'), { opacity: FADED, duration: 0.4 })
-    .fadeIn('.out .r1, .out .r2, .out .r3, .legend li:nth-child(1)', {}, '<')
+    .fadeIn('.out .r1, .out .r2, .out .r3', {}, '<')
     .to(...markColor('.mark-s1', 'teal'), '<')
     .fadeIn('.bar', {}, '<')
     .step()
-    // click 2: the total, from the second grouping set (purple): its NULL
-    // says that the sector was aggregated over
+    // click 2: the total, from the second grouping set (purple)
     .to(outside(root, '.q-null', '.mark-s2'), { opacity: FADED, duration: 0.4 })
     .to([...root.querySelectorAll<HTMLElement>('.mark-s2')], { opacity: 1, duration: 0.4 }, '<')
-    .fadeIn('.out .r4, .legend li:nth-child(2)', {}, '<')
+    .fadeIn('.out .r4', {}, '<')
     .to(...markColor('.mark-s2', 'purple'), '<')
     .to('.bar', { '--start': 4, '--n': 1, backgroundColor: ACCENT.purple, duration: 0.5 }, '<')
-    .to('.out .r1, .out .r2, .out .r3, .legend li:nth-child(1)', { opacity: FADED, duration: 0.4 }, '<')
+    .to('.out .r1, .out .r2, .out .r3', { opacity: FADED, duration: 0.4 }, '<')
     .step()
-    // click 3: the whole query again
+    // click 3: the problem: the sector of row 3 is NULL in the data, and the
+    // output shows two NULLs that look the same (rows 3 and 4, in red)
     .to(everything, { opacity: 1, duration: 0.4 })
-    .fadeOut('.bar', {}, '<')
-    .to('.out tbody tr, .legend li', { opacity: 1, duration: 0.4 }, '<')
+    .to('.swap .was', { opacity: 0, duration: 0.4 }, '<')
+    .to('.swap .now', { opacity: 1, duration: 0.4 }, '<')
+    .to('.out .r3, .out .r4', { opacity: 1, duration: 0.4 }, '<')
+    .to('.out .r1, .out .r2', { opacity: FADED, duration: 0.4 }, '<')
+    .to('.bar', { '--start': 3, '--n': 2, backgroundColor: ACCENT.red, duration: 0.5 }, '<')
+    .fadeIn('.legend', {}, '<')
     .step()
 })
 </script>
@@ -474,11 +479,11 @@ GROUP BY GROUPING SETS (
 ::right::
 
 <div class="tables">
-<DbTable caption="economic_output" :head="['id', 'continent', 'country', 'sector', 'gdp']" :rows="eo" />
+<DbTable html caption="economic_output" :head="['id', 'continent', 'country', 'sector', 'gdp']" :rows="eo" />
 <div class="out">
 <p><span class="table-caption">Output</span></p>
 <div class="tbl">
-<DbTable :head="['continent', 'country', 'sector', 's_gdp']" :rows="out" />
+<DbTable html :head="['continent', 'country', 'sector', 's_gdp']" :rows="out" />
 <div class="bar" />
 </div>
 </div>
@@ -502,6 +507,21 @@ GROUP BY GROUPING SETS (
 }
 .legend {
   margin-top: 4px;
+}
+/* a cell that changes: both values stacked, the second one clear until the
+   change; it is NULL as the tables show it */
+.tables :deep(.swap) {
+  display: inline-grid;
+  align-items: baseline;
+}
+.tables :deep(.swap > *) {
+  grid-area: 1 / 1;
+}
+.tables :deep(.swap .now) {
+  opacity: 0;
+  font-family: var(--slidev-code-font-family);
+  font-size: 0.85em;
+  color: #fe640b;
 }
 </style>
 
