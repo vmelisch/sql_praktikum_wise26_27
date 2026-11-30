@@ -16,6 +16,36 @@ columns: 52fr 48fr
 codeSize: "calc(10 * var(--db-pt))"
 ---
 
+<script setup lang="ts">
+import { onMounted } from 'vue'
+import { useSlide, useTl } from 'slidev-addon-gsap'
+import { FADED, markColor, markReset, outside } from './tints'
+
+const tl = useTl()
+const slide = useSlide()
+
+onMounted(() => {
+  const root = slide.value!
+  const reset = markReset(root, '.mark-o, .mark-a')
+  // click 1: the object in the document (teal, the rest fades); click 2: the
+  // array (purple); click 3: the whole document again, and what JSON is for
+  const show = (mark: string, color: 'teal' | 'purple') => tl
+    .to(outside(root, '.doc', mark), { opacity: FADED, duration: 0.4 })
+    .to([...root.querySelectorAll<HTMLElement>(mark)], { opacity: 1, duration: 0.4 }, '<')
+    .to(...markColor(mark, color), '<')
+  tl.step()
+  show('.mark-o', 'teal').step()
+  show('.mark-a', 'purple')
+    .to(...markReset(root, '.mark-o'), '<')
+    .to(outside(root, '.doc', '.mark-a'), { opacity: FADED, duration: 0.4 }, '<')
+    .step()
+  tl.to([...root.querySelectorAll<HTMLElement>('.doc pre .line > *')], { opacity: 1, duration: 0.4 })
+    .to(...reset, '<')
+    .fadeIn('.db-takeaway', {}, '<')
+    .step()
+})
+</script>
+
 # Introduction to JSON
 
 ::left::
@@ -28,17 +58,15 @@ codeSize: "calc(10 * var(--db-pt))"
   - e.g., `{json} ["Python", "SQL", "C++"]`
 - Values can be: string, number, `null`, object, array
 
-<div class="bullet-indent">
+<div class="doc bullet-indent">
 
 ```json
 {
   "name": "Daniel Krueger",
   "salary": 4867,
   "city": "Dresden",
-  "performance": {
-    "rating": 4, "projects": 7, "reviews": 12
-  },
-  "skills": ["Python", "SQL", "C++"]
+  "performance": ⟦o:{"rating": 4, "projects": 7, "reviews": 12}⟧,
+  "skills": ⟦a:["Python", "SQL", "C++"]⟧
 }
 ```
 
@@ -52,13 +80,9 @@ codeSize: "calc(10 * var(--db-pt))"
 - Some data is semi-structured, e.g., some employees have many skills, some don't
 - JSON allows to store a flexible document inside a single column
 
-<v-click>
-
 ::takeaway
 JSON support is varying by database vendors!
 ::
-
-</v-click>
 
 ---
 layout: two-cols-header
@@ -237,6 +261,8 @@ codeSize: "calc(10 * var(--db-pt))"
   - Chain: `{sql} profile -> 'performance' ->> 'reviews'`
   - Path: `{sql} profile #>> '{performance,reviews}'`
 - Are more concise for deep nesting
+- Array elements are addressed by index, counting from 0
+  - e.g., `{sql} profile -> 'skills' ->> 0` returns Python
 
 ## Summary
 
@@ -307,6 +333,102 @@ const emp = [
 
 <DbTable :head="['id', 'profile']" :rows="emp" />
 <p class="table-footer">Tab. 1: Employees</p>
+
+---
+layout: two-cols-header
+columns: 56fr 44fr
+codeSize: "calc(10 * var(--db-pt))"
+---
+
+# Existence Operators (2)
+
+::left::
+
+## Key existence `?`
+
+- Does a key exist in an object, or a string among the elements of an array?
+- Only on the level of the value it is applied to
+
+<div class="bullet-indent">
+
+```sql
+SELECT profile ->> 'name' AS name
+FROM employees
+WHERE profile -> 'performance' ? 'rating';
+-- Daniel Krueger
+
+SELECT profile ->> 'name' AS name
+FROM employees
+WHERE profile -> 'skills' ?| array['Java', 'C++'];
+-- Daniel Krueger, Sofia Weber
+
+SELECT profile ->> 'name' AS name
+FROM employees
+WHERE profile -> 'skills' ?& array['Python', 'SQL'];
+-- Daniel Krueger, Amelie Fischer
+```
+
+</div>
+
+::right::
+
+<div class="table-w">
+
+| Operator | True if … |
+| --- | --- |
+| `{sql} ?` | the key or element exists |
+| `{sql} ?\|` | any of the keys or elements exists |
+| `{sql} ?&` | all of the keys or elements exist |
+
+</div>
+
+---
+layout: two-cols-header
+columns: 50fr 50fr
+codeSize: "calc(10 * var(--db-pt))"
+---
+
+# Indexing `jsonb`
+
+::left::
+
+## GIN index
+
+- One index over the whole document supports `{sql} @>`, `{sql} ?`, `{sql} ?|` and `{sql} ?&`
+
+<div class="bullet-indent">
+
+```sql
+CREATE INDEX ON employees USING GIN (profile);
+```
+
+</div>
+
+- A comparison on an extracted value does not use it: index that expression instead (B-tree)
+
+<div class="bullet-indent">
+
+```sql
+CREATE INDEX ON employees ((profile ->> 'city'));
+```
+
+</div>
+
+- Only `{sql} jsonb` can be indexed this way
+
+::right::
+
+<div class="table-w">
+
+| Condition | Index | Plan |
+| --- | --- | --- |
+| `{sql} profile @> '{"city": "Berlin"}'` | GIN | Bitmap Index Scan |
+| `{sql} profile ->> 'city' = 'Berlin'` | GIN | Seq Scan |
+| `{sql} profile ->> 'city' = 'Dresden'` | B-tree | Bitmap Index Scan |
+
+</div>
+
+<p class="table-footer">Plans from PostgreSQL 16: 200,000 documents, five cities</p>
 
 ---
 layout: default
@@ -397,16 +519,17 @@ codeSize: "calc(10 * var(--db-pt))"
 
 ---
 layout: two-cols-header
-columns: 54fr 46fr
+columns: 52fr 48fr
 codeSize: "calc(10 * var(--db-pt))"
 ---
 
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { useTl } from 'slidev-addon-gsap'
+import { linkRows } from './rowlink'
 
-// The employees: the skills of the first four; the result of the query
-// (checked in PostgreSQL 16)
+// The skills of the four employees; the result of the query (checked in
+// PostgreSQL 16)
 const emp = [
   [1, '{"skills": ["Python", "SQL", "C++"], …}'],
   [2, '{"skills": ["Java"], …}'],
@@ -420,7 +543,8 @@ const out = [
 
 const tl = useTl()
 onMounted(() => {
-  tl.step().fadeIn('.result').step()
+  // the employees one after the other, each with the rows it produces
+  linkRows(tl, [{ inp: 1, rows: [1, 2, 3] }, { inp: 2, rows: [4] }, { inp: 3, rows: [] }, { inp: 4, rows: [5, 6] }], 4, 6)
 })
 </script>
 
@@ -437,7 +561,7 @@ onMounted(() => {
 ```sql
 SELECT
   e.profile ->> 'name' AS name,
-  _skill #>> '{}'      AS skill
+  _skill #>> '{}'      AS skill  ⟦c:-- the string without its quotes⟧
 FROM employees e,
   LATERAL jsonb_array_elements(e.profile -> 'skills') AS _skill;
 ```
@@ -446,29 +570,54 @@ FROM employees e,
 
 - Referencing another table's column from a function in `{sql} FROM` requires `{sql} LATERAL`
 
-::right::
-
+<div class="inp-table">
+<p><span class="table-caption">employees</span></p>
+<div class="tbl inp">
 <DbTable :head="['id', 'profile']" :rows="emp" />
-<p class="table-footer">Tab. 1: Employees</p>
+<div class="bar" />
+</div>
+</div>
+
+::right::
 
 <div class="result">
 <p><span class="table-caption">Result</span></p>
+<div class="tbl res">
 <DbTable :head="['name', 'skill']" :rows="out" />
+<div class="bar" />
 </div>
+<p class="note">An employee with an empty array (id 3) produces no rows.</p>
+</div>
+
+<style>
+.tbl .bar {
+  opacity: 0;
+}
+.inp .bar {
+  --n: 1;
+}
+.inp-table {
+  margin-top: 6px;
+}
+.note {
+  margin-top: 8px;
+}
+</style>
 
 ---
 layout: two-cols-header
-columns: 54fr 46fr
+columns: 52fr 48fr
 codeSize: "calc(10 * var(--db-pt))"
 ---
 
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { useTl } from 'slidev-addon-gsap'
+import { linkRows } from './rowlink'
 
-// The performance of the first four employees; the result of the query
-// (checked in PostgreSQL 16; jsonb keeps the keys of an object ordered by
-// length, then alphabetically, so that is the order the rows come in)
+// The performance of the four employees; the result of the query (checked in
+// PostgreSQL 16; jsonb keeps the keys of an object ordered by length, then
+// alphabetically, so that is the order the rows come in)
 const emp = [
   [1, '{"performance": {"rating": 4, "projects": 7, "reviews": 12}, …}'],
   [2, '{"performance": {"evaluations": 6}, …}'],
@@ -482,7 +631,7 @@ const out = [
 
 const tl = useTl()
 onMounted(() => {
-  tl.step().fadeIn('.result').step()
+  linkRows(tl, [{ inp: 1, rows: [1, 2, 3] }, { inp: 2, rows: [4] }, { inp: 3, rows: [] }, { inp: 4, rows: [5] }], 4, 5)
 })
 </script>
 
@@ -507,15 +656,39 @@ FROM employees e,
 
 </div>
 
-::right::
-
+<div class="inp-table">
+<p><span class="table-caption">employees</span></p>
+<div class="tbl inp">
 <DbTable :head="['id', 'profile']" :rows="emp" />
-<p class="table-footer">Tab. 1: Employees</p>
+<div class="bar" />
+</div>
+</div>
+
+::right::
 
 <div class="result">
 <p><span class="table-caption">Result</span></p>
+<div class="tbl res">
 <DbTable :head="['name', 'discipline', 'cnt']" :rows="out" />
+<div class="bar" />
 </div>
+<p class="note">An employee with an empty object (id 3) produces no rows.</p>
+</div>
+
+<style>
+.tbl .bar {
+  opacity: 0;
+}
+.inp .bar {
+  --n: 1;
+}
+.inp-table {
+  margin-top: 6px;
+}
+.note {
+  margin-top: 8px;
+}
+</style>
 
 ---
 layout: two-cols-header
@@ -618,3 +791,71 @@ GROUP BY profile ->> 'city';
 <p><span class="table-caption">Result</span></p>
 <DbTable :head="['city', 'members']" :rows="out" />
 </div>
+
+---
+layout: default
+codeSize: "calc(10 * var(--db-pt))"
+---
+
+# Constructing JSON (3)
+
+## `{sql} jsonb_object_agg`
+
+- Aggregates key-value rows into one JSON object (what `{sql} jsonb_each` takes apart)
+- Example: "Count the employees per city"
+
+<div class="bullet-indent">
+
+```sql
+SELECT jsonb_object_agg(city, n) AS employees_per_city
+FROM (
+  SELECT profile ->> 'city' AS city, COUNT(*) AS n
+  FROM employees
+  GROUP BY city
+) AS t;
+```
+
+</div>
+
+- Result:
+
+<div class="bullet-indent">
+
+```json
+{"Berlin": 2, "Munich": 1, "Dresden": 1}
+```
+
+</div>
+
+---
+layout: default
+---
+
+<script setup lang="ts">
+import { onMounted } from 'vue'
+import { useTl } from 'slidev-addon-gsap'
+
+const tl = useTl()
+onMounted(() => {
+  // the conclusion, once the table has been read
+  tl.step().fadeIn('.db-takeaway').step()
+})
+</script>
+
+# Summary
+
+<div class="table-w">
+
+| Task | Operators and functions |
+| --- | --- |
+| Access a value | `{sql} ->`, `{sql} ->>`, `{sql} #>`, `{sql} #>>` |
+| Test a document | `{sql} @>`, `{sql} ?`, `{sql} ?\|`, `{sql} ?&` |
+| Unnest into rows | `{sql} jsonb_array_elements`, `{sql} jsonb_each` (in `{sql} LATERAL`) |
+| Construct JSON | `{sql} jsonb_build_object`, `{sql} jsonb_agg`, `{sql} jsonb_object_agg` |
+| Index | `{sql} GIN` on the document, B-tree on an extracted value |
+
+</div>
+
+::takeaway
+A `{sql} jsonb` column keeps flexible documents next to the relational data: query them with these operators, index them with GIN.
+::
