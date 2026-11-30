@@ -23,6 +23,6 @@
     "build:all": "node scripts/build-all.mjs"
   },
   "dependencies": {
-    "slidev-theme-tud-db": "^0.0.12"
+    "slidev-theme-tud-db": "^0.0.13"
   }
 }
