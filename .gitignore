@@ -18,3 +18,10 @@ submissions/
 
 # Overleaf project ids (private)
 exercises/PROJECTS.md
+
+# private solutions build (script + output)
+exercises/build-solutions.sh
+exercises/solutions.pdf
+
+# private feedback deck (student submissions)
+lectures/feedback/
